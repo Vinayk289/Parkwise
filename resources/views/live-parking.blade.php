@@ -86,49 +86,83 @@
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
             
-            <h3 class="text-2xl font-bold text-white mb-2">Complete Booking</h3>
-            <p class="text-gray-400 text-sm mb-6">You are booking slot <span x-text="selectedSlotId" class="font-semibold text-indigo-400"></span>.</p>
-            
-            <div class="bg-white/5 rounded-xl p-4 mb-6 border border-white/10">
-                <div class="flex justify-between items-center mb-2 text-sm">
-                    <span class="text-gray-400">Parking Fee (1 Hour)</span>
-                    <span class="text-white" x-text="'₹' + selectedPrice"></span>
-                </div>
-                <div class="flex justify-between items-center mb-2 text-sm">
-                    <span class="text-gray-400">Convenience Fee</span>
-                    <span class="text-white">₹5</span>
-                </div>
-                <div class="flex justify-between items-center mt-4 pt-4 border-t border-white/10 font-bold">
-                    <span class="text-white">Total Amount</span>
-                    <span class="text-indigo-400 text-xl" x-text="'₹' + (selectedPrice + 5)"></span>
-                </div>
-            </div>
-
-            <!-- Payment Methods -->
-            <div class="space-y-3 mb-6">
-                <label class="flex items-center p-3 border border-indigo-500/50 bg-indigo-500/10 rounded-xl cursor-pointer">
-                    <input type="radio" name="payment" class="text-indigo-500 focus:ring-indigo-500 bg-transparent border-gray-500" checked>
-                    <span class="ml-3 text-white font-medium flex items-center gap-2">
-                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
-                        Credit / Debit Card
-                    </span>
-                </label>
-                <label class="flex items-center p-3 border border-white/10 hover:bg-white/5 rounded-xl cursor-pointer transition-colors">
-                    <input type="radio" name="payment" class="text-indigo-500 focus:ring-indigo-500 bg-transparent border-gray-500">
-                    <span class="ml-3 text-white font-medium flex items-center gap-2">
-                        <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                        UPI / QR Code
-                    </span>
-                </label>
-            </div>
-
             <form method="POST" action="{{ route('book.store') }}">
                 @csrf
+                <input type="hidden" name="parking_lot_id" value="{{ isset($lot) ? $lot->id : '' }}">
                 <input type="hidden" name="slot_id" :value="selectedSlotId">
                 <input type="hidden" name="amount" :value="selectedPrice + 5">
+                
+                <h3 class="text-2xl font-bold text-white mb-2">Complete Booking</h3>
+                <p class="text-gray-400 text-sm mb-6">You are booking slot <span x-text="selectedSlotId" class="font-semibold text-indigo-400"></span>.</p>
+
+                <!-- Time Slot Selection -->
+                <div class="mb-6">
+                    <label class="block text-gray-400 text-sm mb-2">Select Time Slot</label>
+                    <select name="time_slot" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
+                        <option value="" disabled selected>Select a time slot</option>
+                        <option value="09:00 AM - 10:00 AM">09:00 AM - 10:00 AM</option>
+                        <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option>
+                        <option value="11:00 AM - 12:00 PM">11:00 AM - 12:00 PM</option>
+                        <option value="12:00 PM - 01:00 PM">12:00 PM - 01:00 PM</option>
+                        <option value="01:00 PM - 02:00 PM">01:00 PM - 02:00 PM</option>
+                        <option value="02:00 PM - 03:00 PM">02:00 PM - 03:00 PM</option>
+                        <option value="03:00 PM - 04:00 PM">03:00 PM - 04:00 PM</option>
+                        <option value="04:00 PM - 05:00 PM">04:00 PM - 05:00 PM</option>
+                    </select>
+                </div>
+                
+                <div class="bg-white/5 rounded-xl p-4 mb-6 border border-white/10">
+                    <div class="flex justify-between items-center mb-2 text-sm">
+                        <span class="text-gray-400">Parking Fee (1 Hour)</span>
+                        <span class="text-white" x-text="'₹' + selectedPrice"></span>
+                    </div>
+                    <div class="flex justify-between items-center mb-2 text-sm">
+                        <span class="text-gray-400">Convenience Fee</span>
+                        <span class="text-white">₹5</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-4 pt-4 border-t border-white/10 font-bold">
+                        <span class="text-white">Total Amount</span>
+                        <span class="text-indigo-400 text-xl" x-text="'₹' + (selectedPrice + 5)"></span>
+                    </div>
+                </div>
+
+                <!-- Payment Methods -->
+                <div class="space-y-3 mb-6" x-data="{ paymentMethod: 'upi' }">
+                    <label class="flex items-center p-3 border border-white/10 hover:bg-white/5 rounded-xl cursor-pointer transition-colors" :class="{ 'border-indigo-500/50 bg-indigo-500/10': paymentMethod === 'cash' }">
+                        <input type="radio" name="payment" value="cash" x-model="paymentMethod" class="text-indigo-500 focus:ring-indigo-500 bg-transparent border-gray-500">
+                        <span class="ml-3 text-white font-medium flex items-center gap-2">
+                            <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Cash on Arrival
+                        </span>
+                    </label>
+                    <label class="flex flex-col p-3 border border-white/10 rounded-xl cursor-pointer transition-colors" :class="{ 'border-indigo-500/50 bg-indigo-500/10': paymentMethod === 'upi' }">
+                        <div class="flex items-center">
+                            <input type="radio" name="payment" value="upi" x-model="paymentMethod" class="text-indigo-500 focus:ring-indigo-500 bg-transparent border-gray-500" checked>
+                            <span class="ml-3 text-white font-medium flex items-center gap-2">
+                                <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                                UPI / QR Code
+                            </span>
+                        </div>
+                        <div x-show="paymentMethod === 'upi'" class="mt-4 p-4 bg-black/30 rounded-xl border border-white/5 text-center" x-transition>
+                            <p class="text-sm text-gray-400 mb-3">Pay directly to vendor:</p>
+                            @if(isset($lot) && $lot->vendor && $lot->vendor->qr_code_image)
+                                <div class="bg-white p-2 rounded-xl inline-block mb-2">
+                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ urlencode($lot->vendor->qr_code_image) }}" alt="Vendor QR Code" class="w-32 h-32">
+                                </div>
+                            @endif
+                            
+                            @if(isset($lot) && $lot->vendor && $lot->vendor->upi_id)
+                                <p class="text-white font-bold text-lg tracking-wide">{{ $lot->vendor->upi_id }}</p>
+                            @else
+                                <p class="text-white font-bold text-lg tracking-wide">9540025777@pthdfc</p>
+                            @endif
+                        </div>
+                    </label>
+                </div>
+
                 <button type="submit" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-500/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    Pay Securely
+                    Pay Securely / Book
                 </button>
             </form>
         </div>

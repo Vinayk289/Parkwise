@@ -22,6 +22,11 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'upi_id',
+        'qr_code_image',
+        'aadhar_number',
+        'accepted_payments',
     ];
 
     /**
@@ -45,5 +50,42 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Check if user is an admin.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /**
+     * Check if user is a vendor (MCD contractor / parking lot manager).
+     */
+    public function isVendor(): bool
+    {
+        return $this->role === 'vendor';
+    }
+
+    /**
+     * Get all parking lots managed by this vendor.
+     */
+    public function parkingLots()
+    {
+        return $this->hasMany(ParkingLot::class, 'vendor_id');
+    }
+
+    /**
+     * Get all bookings made by this user.
+     */
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    public function vehicles()
+    {
+        return $this->hasMany(Vehicle::class);
     }
 }

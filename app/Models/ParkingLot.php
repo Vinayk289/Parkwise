@@ -22,6 +22,17 @@ class ParkingLot extends Model
         'operating_hours',
         'image_url',
         'status',
+        'cash_enabled',
+        'upi_enabled',
+        'receiver_name',
+        'upi_id',
+        'qr_code_url',
+        'cars_enabled',
+        'bikes_enabled',
+        'total_car_slots',
+        'available_car_slots',
+        'total_bike_slots',
+        'available_bike_slots',
     ];
 
     /**

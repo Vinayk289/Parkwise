@@ -1,0 +1,33 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('parking_lots', function (Blueprint $table) {
+            $table->boolean('cash_enabled')->default(true);
+            $table->boolean('upi_enabled')->default(false);
+            $table->string('receiver_name')->nullable();
+            $table->string('upi_id')->nullable();
+            $table->string('qr_code_url')->nullable();
+        });
+
+        Schema::table('bookings', function (Blueprint $table) {
+            $table->string('utr_number')->nullable();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('parking_lots', function (Blueprint $table) {
+            $table->dropColumn(['cash_enabled', 'upi_enabled', 'receiver_name', 'upi_id', 'qr_code_url']);
+        });
+        Schema::table('bookings', function (Blueprint $table) {
+            $table->dropColumn('utr_number');
+        });
+    }
+};

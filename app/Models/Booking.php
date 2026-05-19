@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Booking extends Model
 {
-    protected $fillable = ['user_id', 'parking_slot_id', 'start_time', 'end_time', 'total_amount', 'status', 'payment_method', 'vehicle_plate'];
+    protected $fillable = ['user_id', 'parking_slot_id', 'start_time', 'end_time', 'total_amount', 'status', 'payment_method', 'vehicle_plate', 'utr_number'];
 
     public function parkingSlot()
     {

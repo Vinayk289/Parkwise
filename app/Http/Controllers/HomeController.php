@@ -36,8 +36,17 @@ class HomeController extends Controller
                 'type'          => $lot->type,
                 'operatingHours'=> $lot->operating_hours,
                 'status'        => $lot->status,
-                'acceptedPayments' => $lot->vendor->accepted_payments ?? 'cash',
-                'vendorUpi'     => $lot->vendor->upi_id ?? '9540025777@pthdfc',
+                'cashEnabled'   => (bool) ($lot->cash_enabled ?? true),
+                'upiEnabled'    => (bool) ($lot->upi_enabled ?? false),
+                'receiverName'  => $lot->receiver_name ?? $lot->name,
+                'upiId'         => $lot->upi_id ?? '',
+                'qrCodeUrl'     => $lot->qr_code_url ?? '',
+                'carsEnabled'   => (bool) ($lot->cars_enabled ?? true),
+                'bikesEnabled'  => (bool) ($lot->bikes_enabled ?? false),
+                'availableCars' => (int) ($lot->available_car_slots ?? 0),
+                'totalCars'     => (int) ($lot->total_car_slots ?? 0),
+                'availableBikes'=> (int) ($lot->available_bike_slots ?? 0),
+                'totalBikes'    => (int) ($lot->total_bike_slots ?? 0),
             ];
         });
 
@@ -51,7 +60,30 @@ class HomeController extends Controller
      */
     public function liveMapData()
     {
-        $parkingLots = ParkingLot::with('parkingSlots')->get()->map(function ($lot) {
+        // Auto-cancel bookings that were not checked-in within 5 minutes of their start time
+        $expiredBookings = \App\Models\Booking::with('parkingSlot.parkingLot')
+            ->where('status', 'Pending Check-In')
+            ->where('start_time', '<=', now()->subMinutes(5))
+            ->get();
+            
+        foreach($expiredBookings as $b) {
+            $b->update(['status' => 'Cancelled']);
+            if ($b->parkingSlot) {
+                $b->parkingSlot->update(['status' => 'Available']);
+                // restore slots
+                $lot = $b->parkingSlot->parkingLot;
+                if ($lot) {
+                    $vehicle = \App\Models\Vehicle::where('plate_number', $b->vehicle_plate)->first();
+                    if ($vehicle && in_array($vehicle->vehicle_type, ['Bike'])) {
+                        $lot->increment('available_bike_slots');
+                    } else {
+                        $lot->increment('available_car_slots');
+                    }
+                }
+            }
+        }
+
+        $parkingLots = ParkingLot::with(['parkingSlots', 'vendor'])->get()->map(function ($lot) {
             return [
                 'id'            => $lot->id,
                 'name'          => $lot->name,
@@ -68,6 +100,17 @@ class HomeController extends Controller
                 'type'          => $lot->type,
                 'operatingHours'=> $lot->operating_hours,
                 'status'        => $lot->status,
+                'cashEnabled'   => (bool) ($lot->cash_enabled ?? true),
+                'upiEnabled'    => false, // Disabled globally
+                'receiverName'  => $lot->receiver_name ?? $lot->name,
+                'upiId'         => $lot->upi_id ?? '',
+                'qrCodeUrl'     => $lot->qr_code_url ?? '',
+                'carsEnabled'   => (bool) ($lot->cars_enabled ?? true),
+                'bikesEnabled'  => (bool) ($lot->bikes_enabled ?? false),
+                'availableCars' => (int) ($lot->available_car_slots ?? 0),
+                'totalCars'     => (int) ($lot->total_car_slots ?? 0),
+                'availableBikes'=> (int) ($lot->available_bike_slots ?? 0),
+                'totalBikes'    => (int) ($lot->total_bike_slots ?? 0),
             ];
         });
 

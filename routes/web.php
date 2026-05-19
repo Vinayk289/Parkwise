@@ -22,8 +22,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/book', [BookingController::class, 'store'])->name('book.store');
     Route::post('/booking/{id}/extend', [BookingController::class, 'extend'])->name('booking.extend');
     Route::post('/booking/{id}/checkout', [BookingController::class, 'checkout'])->name('booking.checkout');
+    Route::post('/booking/{id}/checkin', [BookingController::class, 'checkIn'])->name('booking.checkin');
+    Route::post('/booking/{id}/cancel', [BookingController::class, 'cancel'])->name('booking.cancel');
     Route::post('/vendor/payment-info', [DashboardController::class, 'updatePaymentInfo'])->name('vendor.update-payment-info');
     Route::post('/vendor/parking-lot', [DashboardController::class, 'storeParkingLot'])->name('vendor.store-parking-lot');
+    Route::post('/vendor/booking/{id}/approve', [DashboardController::class, 'approveBooking'])->name('vendor.approve-booking');
+    Route::post('/vendor/booking/{id}/reject', [DashboardController::class, 'rejectBooking'])->name('vendor.reject-booking');
+    Route::post('/vendor/booking/{id}/checkin', [DashboardController::class, 'vendorCheckIn'])->name('vendor.checkin');
+    Route::post('/vendor/booking/{id}/checkout', [DashboardController::class, 'vendorCheckout'])->name('vendor.checkout');
     
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -1,116 +1,113 @@
 @extends('layouts.main')
 
 @section('content')
-<div class="pt-20 min-h-screen flex flex-col relative" x-data="{ showPaymentModal: false, selectedLot: null, selectedLotId: null, selectedPrice: 0, acceptedPayments: 'cash', vendorUpi: '' }" @open-payment.window="showPaymentModal = true; selectedLot = $event.detail.lot; selectedLotId = $event.detail.lotId; selectedPrice = $event.detail.price; acceptedPayments = $event.detail.acceptedPayments || 'cash'; vendorUpi = $event.detail.vendorUpi || '9540025777@pthdfc'">
+<div class="pt-20 min-h-screen flex flex-col relative" x-data="{ showPaymentModal: false, selectedLot: null, selectedLotId: null, selectedPrice: 0, cashEnabled: true, upiEnabled: false, receiverName: '', lotUpiId: '', qrCodeUrl: '' }" @open-payment.window="showPaymentModal = true; selectedLot = $event.detail.lot; selectedLotId = $event.detail.lotId; selectedPrice = $event.detail.price; cashEnabled = $event.detail.cashEnabled; upiEnabled = $event.detail.upiEnabled; receiverName = $event.detail.receiverName || ''; lotUpiId = $event.detail.upiId || ''; qrCodeUrl = $event.detail.qrCodeUrl || ''">
     <!-- Map Container -->
     <div id="map" class="flex-grow z-0 w-full h-[calc(100vh-80px)]"></div>
 
     <!-- Overlay Panel -->
     <div class="absolute top-24 left-4 z-10 w-80 max-h-[80vh] flex flex-col gap-4">
         <!-- Search Box -->
-        <div class="glass-card p-4 rounded-xl border border-white/10 shadow-2xl backdrop-blur-xl bg-[#0B0F19]/80">
-            <h2 class="text-white font-semibold mb-3">Find Parking</h2>
+        <div class="bg-white/[0.02] border border-white/5 rounded-3xl p-5 shadow-2xl backdrop-blur-xl relative overflow-hidden group">
+            <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <h2 class="text-white font-bold font-heading mb-4 text-lg">Find Parking</h2>
             <div class="relative">
-                <input type="text" id="searchInput" placeholder="Search location..." class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors">
-                <svg class="absolute right-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                <input type="text" id="searchInput" placeholder="Search location..." class="w-full bg-black/20 border border-white/10 rounded-xl px-5 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors shadow-inner">
+                <svg class="absolute right-4 top-3.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
             
-            <div class="mt-4 flex flex-wrap gap-2">
-                <button id="btnNearest" class="filter-btn px-3 py-1.5 rounded-lg bg-white/5 text-gray-300 text-xs font-medium border border-white/10 hover:bg-white/10 transition-colors" data-filter="nearest">Nearest</button>
-                <button id="btnCheapest" class="filter-btn px-3 py-1.5 rounded-lg bg-white/5 text-gray-300 text-xs font-medium border border-white/10 hover:bg-white/10 transition-colors" data-filter="cheapest">Cheapest</button>
-                <button id="btnCovered" class="filter-btn px-3 py-1.5 rounded-lg bg-white/5 text-gray-300 text-xs font-medium border border-white/10 hover:bg-white/10 transition-colors" data-filter="covered">Covered</button>
+            <div class="mt-4 flex flex-wrap gap-2 relative z-10">
+                <button id="btnNearest" class="filter-btn px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs font-semibold uppercase tracking-wider border border-white/10 hover:bg-white/10 hover:border-indigo-500/30 transition-all duration-300" data-filter="nearest">Nearest</button>
+                <button id="btnCheapest" class="filter-btn px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs font-semibold uppercase tracking-wider border border-white/10 hover:bg-white/10 hover:border-indigo-500/30 transition-all duration-300" data-filter="cheapest">Cheapest</button>
+                <button id="btnCovered" class="filter-btn px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs font-semibold uppercase tracking-wider border border-white/10 hover:bg-white/10 hover:border-indigo-500/30 transition-all duration-300" data-filter="covered">Covered</button>
             </div>
         </div>
 
         <!-- Parking List (Scrollable) -->
-        <div class="glass-card flex-grow overflow-y-auto rounded-xl border border-white/10 shadow-2xl backdrop-blur-xl bg-[#0B0F19]/80 custom-scrollbar">
-            <div class="p-4 flex flex-col gap-3" id="parking-list">
+        <div class="bg-white/[0.02] flex-grow overflow-y-auto rounded-3xl border border-white/5 shadow-2xl backdrop-blur-xl custom-scrollbar">
+            <div class="p-3 flex flex-col gap-3" id="parking-list">
                 <!-- Items will be injected here via JS -->
             </div>
         </div>
     </div>
 
     <!-- Payment Modal -->
-    <div x-show="showPaymentModal" class="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" style="display: none;" x-transition>
-        <div @click.away="showPaymentModal = false" class="bg-[#0B0F19] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
-            <button @click="showPaymentModal = false" class="absolute top-4 right-4 text-gray-400 hover:text-white">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+    <div x-show="showPaymentModal" class="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" style="display: none;" x-transition>
+        <div @click.away="showPaymentModal = false" class="bg-[#0F1423] border border-white/10 rounded-3xl p-8 w-full max-w-md shadow-[0_0_50px_rgba(0,0,0,0.5)] relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <button @click="showPaymentModal = false" class="absolute top-5 right-5 text-gray-500 hover:text-white bg-white/5 hover:bg-white/10 p-2 rounded-full transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
             
-            <h3 class="text-2xl font-bold text-white mb-2">Complete Booking</h3>
-            <p class="text-gray-400 text-sm mb-6">You are booking a slot at <span x-text="selectedLot" class="font-semibold text-indigo-400"></span>.</p>
+            <h3 class="text-3xl font-bold font-heading text-white mb-2">Complete Booking</h3>
+            <p class="text-gray-400 text-sm mb-8">You are booking a slot at <span x-text="selectedLot" class="font-bold text-indigo-400"></span>.</p>
             
-            <div class="bg-white/5 rounded-xl p-4 mb-6 border border-white/10">
-                <div class="flex justify-between items-center mb-2 text-sm">
-                    <span class="text-gray-400">Parking Fee (1 Hour)</span>
-                    <span class="text-white" x-text="'₹' + selectedPrice"></span>
+            <div class="bg-black/20 rounded-2xl p-6 mb-6 border border-white/5">
+                <div class="flex justify-between items-center mb-3 text-sm">
+                    <span class="text-gray-400 font-medium">Parking Fee (1 Hour)</span>
+                    <span class="text-white font-bold" x-text="'₹' + selectedPrice"></span>
                 </div>
-                <div class="flex justify-between items-center mb-2 text-sm">
-                    <span class="text-gray-400">Convenience Fee</span>
-                    <span class="text-white">₹5</span>
+                <div class="flex justify-between items-center mb-3 text-sm">
+                    <span class="text-gray-400 font-medium">Convenience Fee</span>
+                    <span class="text-white font-bold">₹5</span>
                 </div>
-                <div class="flex justify-between items-center mt-4 pt-4 border-t border-white/10 font-bold">
-                    <span class="text-white">Total Amount</span>
-                    <span class="text-indigo-400 text-xl" x-text="'₹' + (selectedPrice + 5)"></span>
+                <div class="flex justify-between items-center mt-5 pt-5 border-t border-white/10 font-bold">
+                    <span class="text-white text-lg">Total Amount</span>
+                    <span class="text-indigo-400 text-2xl font-mono tracking-tight" x-text="'₹' + (selectedPrice + 5)"></span>
                 </div>
             </div>
 
-            <!-- Payment Methods -->
-            <div class="space-y-3 mb-6" x-data="{ paymentMethod: 'cash' }">
-                <!-- Cash always shown -->
-                <label class="flex items-center p-3 border border-white/10 hover:bg-white/5 rounded-xl cursor-pointer transition-colors" :class="{ 'border-indigo-500/50 bg-indigo-500/10': paymentMethod === 'cash' }">
-                    <input type="radio" name="payment_select" value="cash" x-model="paymentMethod" class="text-indigo-500 focus:ring-indigo-500 bg-transparent border-gray-500">
-                    <span class="ml-3 text-white font-medium flex items-center gap-2">
-                        💵 Cash on Arrival
-                    </span>
-                </label>
+            <!-- Payment Methods Info -->
+            <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-5 mb-6">
+                <div class="flex items-start gap-4">
+                    <div class="bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
+                        <span class="text-2xl">💵</span>
+                    </div>
+                    <div class="pt-1">
+                        <p class="text-emerald-400 font-bold text-base mb-1">Pay at Checkout</p>
+                        <p class="text-sm text-emerald-500/80 leading-relaxed">You can pay using Cash or UPI directly at the parking location after your session.</p>
+                    </div>
+                </div>
+            </div>
 
-                <!-- UPI only shown if vendor accepts it -->
-                <template x-if="acceptedPayments === 'cash_upi'">
-                    <label class="flex flex-col p-3 border border-white/10 rounded-xl cursor-pointer transition-colors" :class="{ 'border-indigo-500/50 bg-indigo-500/10': paymentMethod === 'upi' }">
-                        <div class="flex items-center">
-                            <input type="radio" name="payment_select" value="upi" x-model="paymentMethod" class="text-indigo-500 focus:ring-indigo-500 bg-transparent border-gray-500">
-                            <span class="ml-3 text-white font-medium flex items-center gap-2">
-                                📱 UPI / QR Code
-                            </span>
-                        </div>
-                        <div x-show="paymentMethod === 'upi'" class="mt-4 p-4 bg-black/30 rounded-xl border border-white/5 text-center" x-transition>
-                            <p class="text-sm text-gray-400 mb-3">Pay directly to vendor:</p>
-                            <p class="text-white font-bold text-lg tracking-wide" x-text="vendorUpi"></p>
-                            <img :src="'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=upi://pay?pa=' + vendorUpi" class="mx-auto mt-3 w-28 h-28 rounded-lg bg-white p-1">
-                        </div>
-                    </label>
-                </template>
-
-                <form method="POST" action="{{ route('book.store') }}" class="mt-6">
+                <form id="bookingForm" method="POST" action="{{ route('book.store') }}" class="mt-6">
                     @csrf
                     <input type="hidden" name="parking_lot_id" :value="selectedLotId">
                     <input type="hidden" name="slot_id" value="Any">
                     <input type="hidden" name="amount" :value="selectedPrice + 5">
-                    <input type="hidden" name="payment_method" :value="paymentMethod">
+                    <input type="hidden" name="payment_method" value="cash">
                     
                     <!-- Vehicle Selection -->
-                    <div class="mb-4" x-data="{ vehicleChoice: 'guest' }">
-                        <label class="block text-gray-400 text-sm mb-2 text-left">Select Vehicle</label>
-                        <select name="vehicle_plate" x-model="vehicleChoice" class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
-                            <option value="guest">🚗 Guest / Random Vehicle</option>
-                            @auth
-                                @foreach(auth()->user()->vehicles ?? [] as $v)
-                                    <option value="{{ $v->plate_number }}">{{ $v->vehicle_type === 'Car' ? '🚗' : ($v->vehicle_type === 'Bike' ? '🏍️' : '🚙') }} {{ $v->plate_number }}{{ $v->nickname ? ' ('.$v->nickname.')' : '' }}</option>
-                                @endforeach
-                            @endauth
-                            <option value="__manual__">✏️ Enter plate manually</option>
-                        </select>
-                        <div x-show="vehicleChoice === '__manual__'" class="mt-2" x-transition>
-                            <input type="text" name="vehicle_plate_manual" placeholder="Enter plate number..." class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-indigo-500">
-                        </div>
+                    <div class="mb-5" x-data="{ vehicleChoice: '' }">
+                        <label class="block text-gray-400 text-xs uppercase tracking-wider font-semibold mb-2 text-left">Select Vehicle</label>
+                        @auth
+                            @if(auth()->user()->vehicles && auth()->user()->vehicles->count() > 0)
+                                <select name="vehicle_plate" x-model="vehicleChoice" required class="w-full bg-black/30 border border-white/10 rounded-xl p-3.5 text-white focus:outline-none focus:border-indigo-500 transition-colors">
+                                    <option value="" disabled selected>Select a registered vehicle</option>
+                                    @foreach(auth()->user()->vehicles as $v)
+                                        <option value="{{ $v->plate_number }}">{{ $v->vehicle_type === 'Car' ? '🚗' : ($v->vehicle_type === 'Bike' ? '🏍️' : '🚙') }} {{ $v->plate_number }}{{ $v->nickname ? ' ('.$v->nickname.')' : '' }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <div class="w-full bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-red-400 text-sm">
+                                    Please add a registered vehicle in your dashboard before booking.
+                                </div>
+                            @endif
+                        @else
+                            <div class="w-full bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-red-400 text-sm">
+                                Please <a href="{{ route('login') }}" class="font-bold underline text-indigo-400">login</a> and add a vehicle before booking.
+                            </div>
+                        @endauth
+                        @error('vehicle_plate')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- Time Slot Selection -->
-                    <div class="mb-6">
-                        <label class="block text-gray-400 text-sm mb-2 text-left">Select Time Slot</label>
-                        <select name="time_slot" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
+                    <div class="mb-8">
+                        <label class="block text-gray-400 text-xs uppercase tracking-wider font-semibold mb-2 text-left">Select Time Slot</label>
+                        <select name="time_slot" required class="w-full bg-black/30 border border-white/10 rounded-xl p-3.5 text-white focus:outline-none focus:border-indigo-500 transition-colors">
                             <option value="" disabled selected>Select a time slot</option>
+                            <option value="Immediate" class="font-bold text-amber-400">⚡ Book Now (Immediate, 1 Hour)</option>
                             <option value="09:00 AM - 10:00 AM">09:00 AM - 10:00 AM</option>
                             <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option>
                             <option value="11:00 AM - 12:00 PM">11:00 AM - 12:00 PM</option>
@@ -122,13 +119,35 @@
                         </select>
                     </div>
 
-                    <button type="submit" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-500/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                    <button type="submit" class="w-full py-4 rounded-xl font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:-translate-y-0.5 text-lg">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                         Confirm Booking
                     </button>
                 </form>
             </div>
+        </div>
     </div>
+
+    @if(session('success'))
+    <div x-data="{ show: true }" x-show="show" class="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" x-transition>
+        <div class="bg-[#0F1423] border border-emerald-500/20 rounded-3xl p-10 w-full max-w-md shadow-[0_0_50px_rgba(16,185,129,0.2)] relative text-center">
+            <div class="w-20 h-20 bg-emerald-500/10 border border-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner relative">
+                <div class="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping opacity-50"></div>
+                <span class="text-4xl">✅</span>
+            </div>
+            <h3 class="text-3xl font-bold font-heading text-white mb-3">Booking Confirmed!</h3>
+            <p class="text-gray-400 text-sm mb-8 leading-relaxed">{{ session('success') }}</p>
+            <div class="bg-black/20 border border-white/5 rounded-2xl p-5 mb-8">
+                <p class="text-emerald-400 font-bold mb-2">Pay at Checkout</p>
+                <p class="text-xs text-gray-400">Please pay the amount directly to the parking operator when you check out.</p>
+            </div>
+            <button @click="show = false" class="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white py-3.5 rounded-xl font-bold transition-all duration-300 shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:-translate-y-0.5">
+                Got it, thanks!
+            </button>
+        </div>
+    </div>
+    @endif
+
 </div>
 @endsection
 
@@ -256,6 +275,15 @@
                 ? '<span class="text-green-400 text-xs flex items-center gap-0.5">⚡ EV</span>' 
                 : '';
 
+            let slotsDisplay = '';
+            if (lot.carsEnabled && lot.bikesEnabled) {
+                slotsDisplay = `🚗 Cars: ${lot.availableCars} | 🏍️ Bikes: ${lot.availableBikes}`;
+            } else if (lot.carsEnabled) {
+                slotsDisplay = `🚗 Cars Available: ${lot.availableCars}`;
+            } else if (lot.bikesEnabled) {
+                slotsDisplay = `🏍️ Bikes Available: ${lot.availableBikes}`;
+            }
+
             const popupContent = `
                 <div class="p-2 min-w-[220px]">
                     <div class="flex items-center gap-2 mb-1">
@@ -267,12 +295,12 @@
                         ${lot.isCovered ? '<span class="text-gray-400 text-xs">🏢 Covered</span>' : '<span class="text-gray-400 text-xs">☀️ Open-air</span>'}
                     </div>
                     <div class="flex justify-between items-center text-sm text-gray-400 mb-2">
-                        <span>${lot.available} / ${lot.total} slots</span>
+                        <span>${slotsDisplay}</span>
                         <span class="text-indigo-400 font-semibold">₹${lot.price}/hr</span>
                     </div>
                     <div class="text-xs text-gray-500 mb-3">🕐 ${lot.operatingHours}</div>
                     <div class="flex gap-2">
-                        <button onclick="window.dispatchEvent(new CustomEvent('open-payment', { detail: { lot: '${lot.name}', price: ${lot.price}, lotId: '${lot.id}', acceptedPayments: '${lot.acceptedPayments || 'cash'}', vendorUpi: '${lot.vendorUpi || '9540025777@pthdfc'}' } }))" class="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white py-2 rounded font-medium transition-colors">Book Slot</button>
+                        <button onclick="window.dispatchEvent(new CustomEvent('open-payment', { detail: { lot: '${lot.name}', price: ${lot.price}, lotId: '${lot.id}', cashEnabled: ${lot.cashEnabled || true}, upiEnabled: ${lot.upiEnabled || false}, receiverName: '${(lot.receiverName || '').replace(/'/g, '')}', upiId: '${lot.upiId || ''}', qrCodeUrl: '${lot.qrCodeUrl || ''}' } }))" class="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white py-2 rounded font-medium transition-colors">Book Slot</button>
                     </div>
                 </div>
             `;
@@ -282,10 +310,13 @@
             mapMarkers.push(marker);
 
             // Add to List
-            const statusBadge = lot.available === 0 
-                ? '<span class="px-2 py-0.5 bg-red-500/20 text-red-400 text-xs rounded border border-red-500/30">Full</span>'
-                : `<span class="px-2 py-0.5 bg-green-500/20 text-green-400 text-xs rounded border border-green-500/30">${lot.available} Left</span>`;
+            let totalAvail = 0;
+            if (lot.carsEnabled) totalAvail += lot.availableCars;
+            if (lot.bikesEnabled) totalAvail += lot.availableBikes;
 
+            const statusBadge = totalAvail === 0 
+                ? '<span class="px-2 py-0.5 bg-red-500/20 text-red-400 text-xs rounded border border-red-500/30">Full</span>'
+                : `<span class="px-2 py-0.5 bg-green-500/20 text-green-400 text-xs rounded border border-green-500/30">${totalAvail} Left</span>`;
             // Adding a unique ID to each marker to be able to open its popup from outside
             const markerIndex = mapMarkers.length - 1;
 

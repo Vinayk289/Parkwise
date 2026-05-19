@@ -17,82 +17,110 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 
-                <!-- Payment Info Settings -->
+                <!-- My Parking Spaces -->
                 <div class="lg:col-span-1">
-                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 shadow-xl backdrop-blur-md">
-                        <h3 class="text-xl font-bold text-white mb-4">Payment Settings</h3>
-                        <form method="POST" action="{{ route('vendor.update-payment-info') }}">
-                            @csrf
-                            <div class="mb-4">
-                                <label class="block text-gray-400 text-sm mb-2">UPI ID</label>
-                                <input type="text" name="upi_id" value="{{ $user->upi_id }}" class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500" placeholder="e.g. yourname@upi">
-                            </div>
-                            <div class="mb-6">
-                                <label class="block text-gray-400 text-sm mb-2">QR Code Value / Link</label>
-                                <input type="text" name="qr_code_image" value="{{ $user->qr_code_image }}" class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500" placeholder="upi://pay?pa=yourname@upi&pn=YourName">
-                                <p class="text-xs text-gray-500 mt-1">Provide UPI URI to generate QR code</p>
-                            </div>
-                                <div class="mb-6">
-                                    <label class="block text-gray-400 text-sm mb-2">Aadhar Number</label>
-                                    <input type="text" name="aadhar_number" value="{{ $user->aadhar_number }}" class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500" placeholder="12-digit Aadhar Number">
-                                    <p class="text-xs text-gray-500 mt-1">For vendor verification</p>
-                                </div>
-                                <div class="mb-6">
-                                    <label class="block text-gray-400 text-sm mb-2">Accepted Payment Methods</label>
-                                    <div class="flex gap-4">
-                                        <label class="flex items-center gap-2 cursor-pointer text-gray-300 bg-[#0B0F19] border border-white/10 rounded-xl p-3 flex-1">
-                                            <input type="radio" name="accepted_payments" value="cash" {{ ($user->accepted_payments ?? 'cash') === 'cash' ? 'checked' : '' }} class="text-indigo-500 focus:ring-indigo-500">
-                                            💵 Cash Only
-                                        </label>
-                                        <label class="flex items-center gap-2 cursor-pointer text-gray-300 bg-[#0B0F19] border border-white/10 rounded-xl p-3 flex-1">
-                                            <input type="radio" name="accepted_payments" value="cash_upi" {{ ($user->accepted_payments ?? 'cash') === 'cash_upi' ? 'checked' : '' }} class="text-indigo-500 focus:ring-indigo-500">
-                                            💵 Cash + 📱 UPI
-                                        </label>
+                    <div class="bg-white/[0.02] border border-white/5 rounded-3xl p-8 shadow-2xl backdrop-blur-xl">
+                        <h3 class="text-2xl font-bold font-heading text-white mb-6">My Parking Spaces</h3>
+                        @if($parkingLots->isEmpty())
+                            <p class="text-gray-400 text-sm">You haven't added any parking spaces yet.</p>
+                        @else
+                            <div class="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar">
+                                @foreach($parkingLots as $lot)
+                                    <div class="p-5 bg-black/20 rounded-2xl border border-white/5 hover:border-indigo-500/30 transition-colors duration-300">
+                                        <h4 class="font-bold text-indigo-400 text-lg">{{ $lot->name }}</h4>
+                                        <p class="text-sm text-gray-400 mb-3">{{ $lot->address }}</p>
+                                        <div class="grid grid-cols-2 gap-2 text-sm text-gray-300">
+                                            @if($lot->cars_enabled)
+                                                <div class="bg-white/5 px-3 py-1.5 rounded-lg flex items-center justify-between">🚗 <span class="font-bold">{{ $lot->available_car_slots }}/{{ $lot->total_car_slots }}</span></div>
+                                            @endif
+                                            @if($lot->bikes_enabled)
+                                                <div class="bg-white/5 px-3 py-1.5 rounded-lg flex items-center justify-between">🏍️ <span class="font-bold">{{ $lot->available_bike_slots }}/{{ $lot->total_bike_slots }}</span></div>
+                                            @endif
+                                        </div>
+                                        <div class="mt-4 text-right">
+                                            <a href="{{ route('dashboard', ['lot_id' => $lot->id]) }}" class="inline-flex items-center gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 px-4 py-2 rounded-xl text-sm font-semibold transition-colors duration-300">
+                                                View Logs <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                            </a>
+                                        </div>
                                     </div>
-                                    <p class="text-xs text-gray-500 mt-1">Choose which payment methods users can see</p>
-                                </div>
-                                <button type="submit" class="w-full bg-indigo-500 hover:bg-indigo-600 text-white py-3 rounded-xl font-bold transition-colors">
-                                    Save Settings
-                                </button>
-                            </form>
-                        </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
+                </div>
 
                 <!-- Bookings List -->
                 <div class="lg:col-span-2">
-                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 shadow-xl backdrop-blur-md">
-                        <h3 class="text-xl font-bold text-white mb-6">Recent Bookings</h3>
+                    <div class="bg-white/[0.02] border border-white/5 rounded-3xl p-8 shadow-2xl backdrop-blur-xl overflow-x-auto">
+                        <div class="flex justify-between items-center mb-8">
+                            <h3 class="text-2xl font-bold font-heading text-white">Recent Bookings @if(request('lot_id')) <span class="text-indigo-400 text-sm font-medium ml-2 bg-indigo-500/10 px-3 py-1 rounded-full">(Filtered)</span> @endif</h3>
+                            @if(request('lot_id'))
+                                <a href="{{ route('dashboard') }}" class="text-sm text-gray-400 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-4 py-2 rounded-lg font-medium">Clear Filter</a>
+                            @endif
+                        </div>
                         
                         @if($bookings->isEmpty())
-                            <p class="text-gray-400 text-center py-8">No bookings found for your parking lots.</p>
+                            <p class="text-gray-500 text-center py-10">No bookings found for your parking lots.</p>
                         @else
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse">
+                            <div class="overflow-x-auto custom-scrollbar pb-4">
+                                <table class="w-full text-left border-collapse min-w-[800px]">
                                     <thead>
-                                        <tr class="border-b border-white/10 text-gray-400 text-sm">
-                                            <th class="pb-3 font-medium">User</th>
-                                            <th class="pb-3 font-medium">Parking Lot</th>
-                                            <th class="pb-3 font-medium">Slot</th>
-                                            <th class="pb-3 font-medium">Time Slot</th>
-                                            <th class="pb-3 font-medium">Amount</th>
-                                            <th class="pb-3 font-medium">Status</th>
+                                        <tr class="border-b border-white/5 text-gray-400 text-xs uppercase tracking-wider font-semibold">
+                                            <th class="pb-4 pt-2">User/Vehicle</th>
+                                            <th class="pb-4 pt-2">Parking Lot</th>
+                                            <th class="pb-4 pt-2">Time</th>
+                                            <th class="pb-4 pt-2">Payment</th>
+                                            <th class="pb-4 pt-2">Status</th>
+                                            <th class="pb-4 pt-2 text-right">Action</th>
                                         </tr>
                                     </thead>
                                     <tbody class="text-sm">
                                         @foreach($bookings as $booking)
-                                        <tr class="border-b border-white/5">
-                                            <td class="py-4 text-white">{{ $booking->user->name ?? 'Unknown' }}</td>
-                                            <td class="py-4 text-gray-300">{{ $booking->parkingSlot->parkingLot->name ?? 'N/A' }}</td>
-                                            <td class="py-4 text-indigo-400 font-bold">{{ $booking->parkingSlot->slot_number ?? 'N/A' }}</td>
-                                            <td class="py-4 text-gray-300">
-                                                {{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }} - 
-                                                {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}
+                                        <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors duration-200">
+                                            <td class="py-5 pr-4">
+                                                <div class="text-white font-medium text-base">{{ $booking->user->name ?? 'Unknown' }}</div>
+                                                <div class="text-xs text-gray-500 mt-1">{{ $booking->vehicle_plate }}</div>
                                             </td>
-                                            <td class="py-4 text-white">₹{{ $booking->total_amount }}</td>
-                                            <td class="py-4">
-                                                <span class="px-2 py-1 rounded text-xs {{ $booking->status == 'Active' ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400' }}">
+                                            <td class="py-5 pr-4">
+                                                <div class="text-gray-300 font-medium">{{ $booking->parkingSlot->parkingLot->name ?? 'N/A' }}</div>
+                                                <div class="text-xs text-indigo-400 mt-1 font-semibold">Slot {{ $booking->parkingSlot->slot_number ?? 'N/A' }}</div>
+                                            </td>
+                                            <td class="py-5 pr-4 text-gray-400">
+                                                <div class="flex flex-col gap-1">
+                                                    <span>{{ \Carbon\Carbon::parse($booking->start_time)->format('M d, h:i A') }}</span>
+                                                    <span class="text-xs text-gray-500">to {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-5 pr-4">
+                                                <div class="text-white font-bold text-base">₹{{ $booking->total_amount }}</div>
+                                                <div class="text-[10px] font-bold tracking-wider {{ $booking->payment_method === 'upi' ? 'text-purple-400' : 'text-emerald-400' }} mt-1 bg-white/5 inline-block px-2 py-0.5 rounded">
+                                                    {{ strtoupper($booking->payment_method) }}
+                                                </div>
+                                            </td>
+                                            <td class="py-5 pr-4">
+                                                <span class="px-3 py-1.5 rounded-lg text-[10px] uppercase tracking-wider font-bold inline-flex items-center gap-1.5 {{ $booking->status == 'Active' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : ($booking->status == 'Pending Check-In' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : ($booking->status == 'Pending Verification' ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20' : ($booking->status == 'Completed' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' : 'bg-gray-500/10 text-gray-400 border border-gray-500/20'))) }}">
+                                                    @if($booking->status == 'Active' || $booking->status == 'Pending Check-In')
+                                                        <span class="w-1.5 h-1.5 rounded-full {{ $booking->status == 'Active' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400 animate-pulse' }}"></span>
+                                                    @endif
                                                     {{ $booking->status }}
                                                 </span>
+                                            </td>
+                                            <td class="py-5 text-right">
+                                                @if($booking->status === 'Pending Check-In')
+                                                    <form method="POST" action="{{ route('vendor.checkin', $booking->id) }}" class="inline-block">
+                                                        @csrf
+                                                        <button type="submit" class="bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 px-4 py-2 rounded-xl border border-amber-500/30 text-xs font-bold uppercase tracking-wider transition-all duration-300 shadow-lg shadow-amber-500/10 hover:-translate-y-0.5">
+                                                            Check In
+                                                        </button>
+                                                    </form>
+                                                @elseif($booking->status === 'Active')
+                                                    <form method="POST" action="{{ route('vendor.checkout', $booking->id) }}" class="inline-block">
+                                                        @csrf
+                                                        <button type="submit" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:-translate-y-0.5">
+                                                            Check Out
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             </td>
                                         </tr>
                                         @endforeach
@@ -106,12 +134,17 @@
             </div>
 
             <!-- Add New Parking Slot -->
-            <div class="mt-8">
-                <div class="bg-white/5 border border-white/10 rounded-2xl p-6 shadow-xl backdrop-blur-md">
-                    <h3 class="text-xl font-bold text-white mb-2">Add New Parking Slot</h3>
-                    <p class="text-gray-400 text-sm mb-6">Search your area → map zooms → tap to pin → fill details → done!</p>
+            <div class="mt-10">
+                <div class="bg-white/[0.02] border border-white/5 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
+                    <div class="relative z-10">
+                        <h3 class="text-3xl font-bold font-heading text-white mb-2">Add New Parking Slot</h3>
+                        <p class="text-gray-400 text-sm mb-8 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Search your area → map zooms → tap to pin → fill details → done!
+                        </p>
 
-                    <form method="POST" action="{{ route('vendor.store-parking-lot') }}" id="addParkingForm">
+                    <form method="POST" action="{{ route('vendor.store-parking-lot') }}" id="addParkingForm" enctype="multipart/form-data" x-data="{ carsEnabled: true, bikesEnabled: false, cashEnabled: true, upiEnabled: false }">
                         @csrf
                         <input type="hidden" id="lat_input" name="latitude">
                         <input type="hidden" id="lng_input" name="longitude">
@@ -145,7 +178,7 @@
                                         <input type="text" name="address" id="address_input" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500" placeholder="Auto-filled from map">
                                     </div>
                                 </div>
-                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
                                     <div>
                                         <label class="block text-gray-400 text-sm mb-1">City *</label>
                                         <input type="text" name="city" id="city_input" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
@@ -155,40 +188,67 @@
                                         <input type="text" name="area" id="area_input" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
                                     </div>
                                     <div>
-                                        <label class="block text-gray-400 text-sm mb-1">Total Slots *</label>
-                                        <input type="number" name="total_slots" min="1" value="10" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
-                                    </div>
-                                    <div>
                                         <label class="block text-gray-400 text-sm mb-1">Price/Hr (₹) *</label>
                                         <input type="number" name="price_per_hour" min="0" value="40" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
                                     </div>
                                 </div>
-                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+
+                                <h4 class="text-xl font-bold font-heading text-white mt-10 mb-6 flex items-center gap-2">
+                                    <span class="bg-white/10 p-2 rounded-xl text-lg">🚗</span> Vehicle Type Availability
+                                </h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                    <div class="bg-black/20 border border-white/5 rounded-2xl p-5 hover:border-indigo-500/30 transition-colors duration-300">
+                                        <label class="flex items-center gap-3 cursor-pointer text-white font-medium mb-4">
+                                            <input type="checkbox" name="cars_enabled" value="1" x-model="carsEnabled" class="w-5 h-5 rounded border-white/20 bg-black/50 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 focus:ring-offset-transparent">
+                                            Cars
+                                        </label>
+                                        <div x-show="carsEnabled" x-transition>
+                                            <label class="block text-gray-400 text-xs uppercase tracking-wider font-semibold mb-2">Total Car Slots *</label>
+                                            <input type="number" name="total_car_slots" min="1" value="10" :required="carsEnabled" class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3.5 text-white focus:outline-none focus:border-indigo-500 transition-colors">
+                                        </div>
+                                    </div>
+                                    <div class="bg-black/20 border border-white/5 rounded-2xl p-5 hover:border-indigo-500/30 transition-colors duration-300">
+                                        <label class="flex items-center gap-3 cursor-pointer text-white font-medium mb-4">
+                                            <input type="checkbox" name="bikes_enabled" value="1" x-model="bikesEnabled" class="w-5 h-5 rounded border-white/20 bg-black/50 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 focus:ring-offset-transparent">
+                                            Bikes
+                                        </label>
+                                        <div x-show="bikesEnabled" x-transition>
+                                            <label class="block text-gray-400 text-xs uppercase tracking-wider font-semibold mb-2">Total Bike Slots *</label>
+                                            <input type="number" name="total_bike_slots" min="1" value="10" :required="bikesEnabled" class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3.5 text-white focus:outline-none focus:border-indigo-500 transition-colors">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Payment settings removed completely -->
+
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-6 mb-6 mt-8">
                                     <div>
-                                        <label class="block text-gray-400 text-sm mb-1">Type</label>
-                                        <select name="type" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
+                                        <label class="block text-gray-400 text-xs uppercase tracking-wider font-semibold mb-2">Type</label>
+                                        <select name="type" required class="w-full bg-[#0B0F19] border border-white/10 rounded-xl p-3.5 text-white focus:outline-none focus:border-indigo-500 transition-colors">
                                             <option value="MCD">MCD</option>
                                             <option value="Private" selected>Private</option>
                                             <option value="Residential">Residential</option>
                                         </select>
                                     </div>
-                                    <label class="flex items-center gap-2 cursor-pointer text-gray-300 pt-6">
-                                        <input type="checkbox" name="is_covered" value="1" class="rounded border-white/10 bg-[#0B0F19] text-indigo-500 focus:ring-indigo-500">
+                                    <label class="flex items-center gap-3 cursor-pointer text-gray-300 pt-7 hover:text-white transition-colors">
+                                        <input type="checkbox" name="is_covered" value="1" class="w-5 h-5 rounded border-white/20 bg-black/50 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 focus:ring-offset-transparent">
                                         Covered Parking
                                     </label>
-                                    <label class="flex items-center gap-2 cursor-pointer text-gray-300 pt-6">
-                                        <input type="checkbox" name="has_ev_charging" value="1" class="rounded border-white/10 bg-[#0B0F19] text-indigo-500 focus:ring-indigo-500">
+                                    <label class="flex items-center gap-3 cursor-pointer text-gray-300 pt-7 hover:text-white transition-colors">
+                                        <input type="checkbox" name="has_ev_charging" value="1" class="w-5 h-5 rounded border-white/20 bg-black/50 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0 focus:ring-offset-transparent">
                                         EV Charging
                                     </label>
                                 </div>
-                                <div class="flex justify-end mt-6">
-                                    <button type="submit" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white px-10 py-3 rounded-xl font-bold transition-all shadow-lg shadow-indigo-500/30 text-base">
-                                        ✅ Create Parking Slot
+                                <div class="flex justify-end mt-10">
+                                    <button type="submit" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white px-10 py-4 rounded-xl font-bold transition-all duration-300 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:-translate-y-0.5 text-lg flex items-center gap-2">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                                        Create Parking Space
                                     </button>
                                 </div>
                             </div>
                         </div>
                     </form>
+                    </div>
                 </div>
             </div>
 

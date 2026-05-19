@@ -13,6 +13,7 @@ class BookingController extends Controller
 {
     public function store(Request $request)
     {
+        \Log::info('Booking attempt: ', $request->all());
         $request->validate([
             'parking_lot_id' => 'required|exists:parking_lots,id',
             'slot_id' => 'required|string',
